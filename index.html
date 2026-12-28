@@ -42,10 +42,10 @@ const init=()=>{
 const un=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
 (async()=>{try{
  const [n,k]=location.hash.slice(1).split('.');if(!/^\d+$/.test(n)||!k)throw 0;
- const r=await fetch(n+'.txt',{cache:'no-cache'});if(!r.ok)throw 0;const d=un((await r.text()).trim());
+ const r=await fetch(n+'.txt',{cache:'no-cache'});if(!r.ok)throw 0;const d=un((await r.text()).replace(/\s/g,''));
  const key=await crypto.subtle.importKey('raw',un(k),'AES-GCM',false,['decrypt']);
  const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12))));
- $('t').textContent='Joyeux Noël '+o.nom+' !';im.onload=init;im.src=o.img;
+ $('t').textContent='Joyeux Noël '+o.nom+' !';im.onload=init;im.src=o.img||'data:image/svg+xml,'+encodeURIComponent(o.svg);
 }catch{$('t').textContent='Lien incomplet';box.remove();$('all').remove();const p=document.createElement('p');p.textContent='Recopie le lien en entier, tel que tu l\'as reçu.';document.body.append(p)}})();
 addEventListener('hashchange',()=>location.reload());
 }
