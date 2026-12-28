@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Carte à gratter</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#b3142c;color:#fff;font:600 18px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:20px;text-align:center}
+h1{font-size:clamp(32px,9vw,48px);line-height:1.05;margin:0}
+#card{position:relative;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 14px 34px #5c0615;visibility:hidden;flex:none}
+#card img,#card canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas{touch-action:none;cursor:grab;transition:opacity .5s}
+button{font:inherit;font-size:16px;color:#fff;background:none;border:0;text-decoration:underline;min-height:44px;cursor:pointer}
+button:focus-visible{outline:3px solid #fff}
+@media (prefers-reduced-motion:reduce){canvas{transition:none}}
+</style></head><body>
+<h1 id="t">Joyeux Noël !</h1>
+<div id="card"><img id="im" alt="Ta carte cadeau" draggable="false"><canvas id="c" aria-hidden="true"></canvas></div>
+<button id="all">Tout découvrir</button>
+<script>
+{
+const $=i=>document.getElementById(i),im=$('im'),c=$('c'),box=$('card');
+const init=()=>{
+ const r=(im.naturalWidth||8)/(im.naturalHeight||5),w=Math.round(Math.min(innerWidth-40,560,(innerHeight-220)*r)),h=Math.round(w/r),k=Math.min(2,devicePixelRatio||1);
+ box.style.width=w+'px';box.style.height=h+'px';c.width=w*k;c.height=h*k;
+ const g=c.getContext('2d',{willReadFrequently:true});g.scale(k,k);
+ const f=g.createLinearGradient(0,0,w,h);['#c9983a','#f3d98b','#cfa044','#f7e3a1','#bf8d30'].forEach((x,i)=>f.addColorStop(i/4,x));g.fillStyle=f;g.fillRect(0,0,w,h);
+ g.strokeStyle='#fff8';g.lineWidth=2;for(let i=0;i<26;i++){const x=(i*.618%1)*w,y=(i+.5)/26*h,s=5+i%4*2;g.beginPath();for(let a=0;a<3;a++){const t=a*Math.PI/3,p=Math.cos(t)*s,q=Math.sin(t)*s;g.moveTo(x-p,y-q);g.lineTo(x+p,y+q)}g.stroke()}
+ g.fillStyle='#5c0615';g.textAlign='center';g.textBaseline='middle';g.font='800 30px system-ui,sans-serif';g.fillText('Gratte ici',w/2,h/2);
+ box.style.visibility='visible';
+ g.globalCompositeOperation='destination-out';g.strokeStyle='#000';g.lineWidth=44;g.lineCap=g.lineJoin='round';
+ let p=null,n=0,done=false;
+ const open=()=>{if(done)return;done=true;c.style.opacity=0;c.style.pointerEvents='none';$('all').style.visibility='hidden'};
+ const at=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ const line=(a,b)=>{g.beginPath();g.moveTo(...a);g.lineTo(...b);g.stroke()};
+ const chk=()=>{const a=g.getImageData(0,0,c.width,c.height).data;let z=0,m=0;for(let i=3;i<a.length;i+=404){m++;if(!a[i])z++}if(z/m>.6)open()};
+ c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);p=at(e);line(p,p)};
+ c.onpointermove=e=>{if(!p)return;const q=at(e);line(p,q);p=q;if(++n%12===0)chk()};
+ c.onpointerup=c.onpointercancel=()=>{p=null;chk()};$('all').onclick=open;
+};
+const un=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0));
+(async()=>{try{
+ const [n,k]=location.hash.slice(1).split('.');if(!/^\d+$/.test(n)||!k)throw 0;
+ const r=await fetch(n+'.txt',{cache:'no-cache'});if(!r.ok)throw 0;const d=un((await r.text()).trim());
+ const key=await crypto.subtle.importKey('raw',un(k),'AES-GCM',false,['decrypt']);
+ const o=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12))));
+ $('t').textContent='Joyeux Noël '+o.nom+' !';im.onload=init;im.src=o.img;
+}catch{$('t').textContent='Lien incomplet';box.remove();$('all').remove();const p=document.createElement('p');p.textContent='Recopie le lien en entier, tel que tu l\'as reçu.';document.body.append(p)}})();
+addEventListener('hashchange',()=>location.reload());
+}
+</script></body></html>
